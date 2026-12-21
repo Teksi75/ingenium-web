@@ -75,9 +75,10 @@ export const preinscripcionConfig = {
   // (schedule reorganization); infrastructure causes stay out of the website.
   suspension: {
     title: "Preinscripciones suspendidas temporalmente",
-    reason: "Estamos reorganizando los horarios de los grupos. Mientras tanto, el formulario de preinscripción no está disponible.",
-    scarcity: `Los grupos son de hasta ${maxStudentsPerGroup} estudiantes y cada preinscripción nos ayuda a definir con mayor certeza los grupos y los horarios. Cuanto antes te preinscribas, antes podemos informarte la disponibilidad de horarios y los pasos para formalizar la inscripción.`,
-    contactLabel: "¿Querés que te avisemos cuando se reabra? Escribinos desde Contacto.",
+    reason: "Estamos reorganizando los horarios de los grupos. Por ahora, el formulario de preinscripción no está disponible.",
+    scarcity: `Los grupos son de hasta ${maxStudentsPerGroup} estudiantes y los cupos son limitados. Algunos horarios tienen más demanda que otros, porque los chicos ya tienen deporte, inglés u otras actividades. Cuanto antes te anotes, más chances tenés de conseguir lugar en el horario que te interesa.`,
+    whatsappLabel: "Avisanos por WhatsApp",
+    whatsappMessage: `Hola, me interesa la preinscripción ${courseYear}. ¿Me avisan cuando se reabra el formulario?`,
   },
   closedNotice: "Las preinscripciones están cerradas.",
   suspendedNotice: "Las preinscripciones están suspendidas temporalmente.",

@@ -70,7 +70,8 @@ test("existing admission copy and WhatsApp CTA survive alongside the new navigat
     assert.ok(html.includes(`href="${cta.href.replaceAll("&", "&amp;")}"`));
     assert.ok(html.includes(cta.label));
   }
-  assert.equal((html.match(/href="https:\/\/wa\.me\//g) ?? []).length, 1);
+  // Two WhatsApp links now: the original section CTA and the suspension notice.
+  assert.equal((html.match(/href="https:\/\/wa\.me\//g) ?? []).length, 2);
   assert.match(html, /target="_blank" rel="noopener noreferrer"/);
   const groups = render(load("components/sections/GroupsSection.tsx").default);
   assert.ok(groups.includes("Primaria: hasta 3 estudiantes"));
@@ -119,7 +120,7 @@ test("suspended cycle replaces the fillable form with a public notice and keeps 
   assert.equal(config.status, "suspendidas");
   const { suspension } = config;
   const page = render(registration.default);
-  for (const text of [suspension.title, suspension.reason, suspension.scarcity, suspension.contactLabel]) {
+  for (const text of [suspension.title, suspension.reason, suspension.scarcity, suspension.whatsappLabel]) {
     assert.ok(page.includes(text), `Missing suspension copy: ${text}`);
   }
   assert.doesNotMatch(page, /<form/);
@@ -131,6 +132,12 @@ test("suspended cycle replaces the fillable form with a public notice and keeps 
   assert.ok(homepage.includes(suspension.title));
   assert.ok(homepage.includes(suspension.scarcity));
   assert.doesNotMatch(homepage, /Supabase/i);
+  // Families announce their interest on the institute's own WhatsApp, prefilled.
+  const whatsapp = `https://wa.me/${contact.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(suspension.whatsappMessage)}`;
+  for (const [surface, html] of [["page", page], ["homepage", homepage]]) {
+    assert.ok(html.includes(whatsapp), `Missing prefilled WhatsApp link on ${surface}`);
+    assert.ok(html.includes("target=\"_blank\" rel=\"noopener noreferrer\""), `Missing safe external link on ${surface}`);
+  }
 });
 
 test("public form has its own canonical/title and return navigation without personal query parameters", () => {
