@@ -140,9 +140,12 @@ test("suspended cycle replaces the fillable form with a public notice and keeps 
   assert.ok(homepage.includes(suspension.title));
   assert.ok(homepage.includes(suspension.scarcity));
   assert.doesNotMatch(homepage, /Supabase/i);
-  // While suspended the homepage must not invite families into a closed form:
-  // the notice and its WhatsApp button carry the action instead.
+  // While suspended the homepage keeps the preregistration button visible but
+  // inert: families can see it existed and will return, while WhatsApp carries
+  // the only available action today.
   assert.doesNotMatch(homepage, new RegExp(`href="${config.path}"`));
+  assert.ok(homepage.includes(config.program.title), "Missing visible disabled preregistration button");
+  assert.match(homepage, /aria-disabled="true"/);
   assert.doesNotMatch(homepage, /deporte|inglés/i);
   // Families announce their interest on the institute's own WhatsApp, prefilled.
   const whatsapp = `https://wa.me/${contact.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(suspension.whatsappMessage)}`;
