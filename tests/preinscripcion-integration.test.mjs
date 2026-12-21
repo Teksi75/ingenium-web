@@ -70,7 +70,8 @@ test("existing admission copy and WhatsApp CTA survive alongside the new navigat
     assert.ok(html.includes(`href="${cta.href.replaceAll("&", "&amp;")}"`));
     assert.ok(html.includes(cta.label));
   }
-  assert.equal((html.match(/href="https:\/\/wa\.me\//g) ?? []).length, 1);
+  // Two WhatsApp links now: the original section CTA and the suspension notice.
+  assert.equal((html.match(/href="https:\/\/wa\.me\//g) ?? []).length, 2);
   assert.match(html, /target="_blank" rel="noopener noreferrer"/);
   const groups = render(load("components/sections/GroupsSection.tsx").default);
   assert.ok(groups.includes("Primaria: hasta 3 estudiantes"));
@@ -113,6 +114,30 @@ test("organization identity and homepage metadata remain unchanged", () => {
     address: { "@type": "PostalAddress", streetAddress: contact.addressParts.streetAddress, addressLocality: contact.addressParts.addressLocality, addressRegion: contact.addressParts.addressRegion, addressCountry: "AR" },
     hasMap: contact.googleMapsUrl, sameAs: ["https://www.instagram.com/ingenium_barbaratomba?igsh=ZDhzMWhuNTdzMWp3"],
   });
+});
+
+test("suspended cycle replaces the fillable form with a public notice and keeps the infrastructure reason private", () => {
+  assert.equal(config.status, "suspendidas");
+  const { suspension } = config;
+  const page = render(registration.default);
+  for (const text of [suspension.title, suspension.reason, suspension.scarcity, suspension.whatsappLabel]) {
+    assert.ok(page.includes(text), `Missing suspension copy: ${text}`);
+  }
+  assert.doesNotMatch(page, /<form/);
+  assert.doesNotMatch(page, /action="\/api\/preinscripcion"/);
+  assert.doesNotMatch(page, /Pasos de la preinscripción/);
+  assert.doesNotMatch(page, /Completar la preinscripción/);
+  assert.doesNotMatch(page, /Supabase/i);
+  const homepage = ingreso();
+  assert.ok(homepage.includes(suspension.title));
+  assert.ok(homepage.includes(suspension.scarcity));
+  assert.doesNotMatch(homepage, /Supabase/i);
+  // Families announce their interest on the institute's own WhatsApp, prefilled.
+  const whatsapp = `https://wa.me/${contact.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(suspension.whatsappMessage)}`;
+  for (const [surface, html] of [["page", page], ["homepage", homepage]]) {
+    assert.ok(html.includes(whatsapp), `Missing prefilled WhatsApp link on ${surface}`);
+    assert.ok(html.includes("target=\"_blank\" rel=\"noopener noreferrer\""), `Missing safe external link on ${surface}`);
+  }
 });
 
 test("public form has its own canonical/title and return navigation without personal query parameters", () => {

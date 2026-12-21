@@ -40,6 +40,7 @@ Implementados: contrato/ciclo centralizado, página y formulario, API y migraci�
 - [ ] **Supresión auditable** — No se implementó por decisión del 2026-11-23: hoy un borrado se hace a mano y no deja fila en `admin_audit_events`. Falta una migración autorizada que agregue la acción y la función de supresión, más los pedidos de derechos. Hasta entonces la constancia es un registro privado del responsable.
 - [ ] **Cuentas administrativas** — Cuentas individuales y mínimo privilegio resueltos (`admin`/`reader` con allowlist); falta definir MFA en las cuentas de Google y quién hereda el rol `admin`, que hoy tiene una sola persona.
 - [ ] **Producción: permisos separados** — Sólo con validación y evidencia aprobadas, pedir autorización nueva para migración/configuración productivas y después para despliegue Vercel. Push/merge requieren permiso propio; no hay publicación autorizada por esta lista.
+- [ ] **Reapertura del formulario** — Suspendido por reestructuración de horarios y por la pausa del proyecto Supabase Free tras 7 días sin uso. Al definir los horarios: reactivar el proyecto en el dashboard de Supabase, volver `status` a `"abiertas"` en `lib/preinscripcion/config.ts` y en los dos tests que fijan el estado, y repetir suite, lint y build antes de publicar.
 - [ ] **Próximo ciclo** — Seguir el flujo documentado: configuración revisada y nueva migración con grupos del ciclo nuevo, conservar registros/consentimientos anteriores, coordinar reintentos y repetir validación sin cambiar `/preinscripcion`.
 
 ## Contexto y restricciones vigentes

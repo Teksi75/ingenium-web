@@ -4,6 +4,7 @@ import { preinscripcionConfig as config } from "@/lib/preinscripcion/config";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import Section from "@/components/ui/Section";
+import SuspensionNotice from "@/components/preinscripcion/SuspensionNotice";
 
 export default function IngresoSection() {
   const section = ingeniumSectionsById["ingreso-uncuyo"];
@@ -65,6 +66,7 @@ export default function IngresoSection() {
               El apoyo escolar habitual mantiene sus grupos más pequeños: primaria hasta 3 y secundaria hasta 4.
             </p>
             <p className="section-secondary">{config.program.vacancyNotice}</p>
+            {config.status === "abiertas" ? null : <SuspensionNotice />}
             <Link
               href={config.path}
               className={buttonVariants({ variant: "secondary", fullWidth: true, wrap: true })}

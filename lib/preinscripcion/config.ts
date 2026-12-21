@@ -28,7 +28,9 @@ export const preinscripcionConfig = {
   entryYear,
   startMonth: `${courseYear}-03`,
   endMonth: `${courseYear}-10`,
-  status: "abiertas" as RegistrationStatus,
+  // Operational state. "suspendidas" keeps the route public, replaces the form
+  // with the notice below and makes the API refuse every submission.
+  status: "suspendidas" as RegistrationStatus,
   maxStudentsPerGroup,
   grade: "séptimo grado",
   groups: [
@@ -68,6 +70,15 @@ export const preinscripcionConfig = {
     sensitiveDataNotice: "No incluyas diagnósticos médicos, certificados ni información sensible en las observaciones. No solicitamos DNI, domicilio completo ni documentación en esta etapa.",
     contactHref: "/#contacto",
     acceptanceLabel: "Leí el aviso de privacidad y doy mi consentimiento informado para gestionar esta solicitud.",
+  },
+  // Public suspension copy. Deliberately states only the family-facing reason
+  // (schedule reorganization); infrastructure causes stay out of the website.
+  suspension: {
+    title: "Preinscripciones suspendidas temporalmente",
+    reason: "Estamos reorganizando los horarios de los grupos. Por ahora, el formulario de preinscripción no está disponible.",
+    scarcity: `Los grupos son de hasta ${maxStudentsPerGroup} estudiantes y los cupos son limitados. Algunos horarios tienen más demanda que otros, porque los chicos ya tienen deporte, inglés u otras actividades. Cuanto antes te anotes, más chances tenés de conseguir lugar en el horario que te interesa.`,
+    whatsappLabel: "Avisanos por WhatsApp",
+    whatsappMessage: `Hola, me interesa la preinscripción ${courseYear}. ¿Me avisan cuando se reabra el formulario?`,
   },
   closedNotice: "Las preinscripciones están cerradas.",
   suspendedNotice: "Las preinscripciones están suspendidas temporalmente.",

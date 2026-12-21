@@ -29,7 +29,9 @@ test("config owns the permanent cycle, month precision, capacity and four stable
   assert.equal(preinscripcionConfig.entryYear, 2028);
   assert.equal(preinscripcionConfig.startMonth, "2027-03");
   assert.equal(preinscripcionConfig.endMonth, "2027-10");
-  assert.equal(preinscripcionConfig.status, "abiertas");
+  // Operational state, not a permanent contract: reopening the cycle means
+  // flipping this value back to "abiertas" here and in lib/preinscripcion/config.ts.
+  assert.equal(preinscripcionConfig.status, "suspendidas");
   assert.equal(preinscripcionConfig.maxStudentsPerGroup, 8);
   assert.equal(preinscripcionConfig.grade, "séptimo grado");
   assert.equal(preinscripcionConfig.noPreferenceLabel, "Sin preferencia");
