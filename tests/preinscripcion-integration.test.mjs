@@ -44,15 +44,23 @@ const registration = load("app/preinscripcion/page.tsx");
 const structuredData = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
 
 test("admission section links visibly to the permanent route with configured cycle and distinct capacity", () => {
-  const html = ingreso();
-  const link = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].find((match) => match[1].includes(`href="${config.path}"`));
-  assert.ok(link, "Missing visible /preinscripcion link in the admission section");
-  assert.ok(link[2].includes(config.program.title));
-  assert.doesNotMatch(link[1], /target=|hidden|display:\s*none/);
-  assert.ok(html.includes(`hasta ${config.maxStudentsPerGroup} estudiantes`));
-  assert.match(html, /preparación para el ingreso/);
-  assert.match(html, /apoyo escolar habitual/);
-  assert.match(html, /primaria hasta 3 y secundaria hasta 4/);
+  // The section shares this config instance; pin the cycle open for the link
+  // contract, then restore the configured operational state.
+  const configuredStatus = config.status;
+  try {
+    config.status = "abiertas";
+    const html = ingreso();
+    const link = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].find((match) => match[1].includes(`href="${config.path}"`));
+    assert.ok(link, "Missing visible /preinscripcion link in the admission section");
+    assert.ok(link[2].includes(config.program.title));
+    assert.doesNotMatch(link[1], /target=|hidden|display:\s*none/);
+    assert.ok(html.includes(`hasta ${config.maxStudentsPerGroup} estudiantes`));
+    assert.match(html, /preparación para el ingreso/);
+    assert.match(html, /apoyo escolar habitual/);
+    assert.match(html, /primaria hasta 3 y secundaria hasta 4/);
+  } finally {
+    config.status = configuredStatus;
+  }
 });
 
 test("sitemap lists only homepage and public form, without synthetic dates or receipt URLs", () => {
@@ -132,6 +140,10 @@ test("suspended cycle replaces the fillable form with a public notice and keeps 
   assert.ok(homepage.includes(suspension.title));
   assert.ok(homepage.includes(suspension.scarcity));
   assert.doesNotMatch(homepage, /Supabase/i);
+  // While suspended the homepage must not invite families into a closed form:
+  // the notice and its WhatsApp button carry the action instead.
+  assert.doesNotMatch(homepage, new RegExp(`href="${config.path}"`));
+  assert.doesNotMatch(homepage, /deporte|inglés/i);
   // Families announce their interest on the institute's own WhatsApp, prefilled.
   const whatsapp = `https://wa.me/${contact.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(suspension.whatsappMessage)}`;
   for (const [surface, html] of [["page", page], ["homepage", homepage]]) {

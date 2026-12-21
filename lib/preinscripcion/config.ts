@@ -74,9 +74,11 @@ export const preinscripcionConfig = {
   // Public suspension copy. Deliberately states only the family-facing reason
   // (schedule reorganization); infrastructure causes stay out of the website.
   suspension: {
-    title: "Preinscripciones suspendidas temporalmente",
-    reason: "Estamos reorganizando los horarios de los grupos. Por ahora, el formulario de preinscripción no está disponible.",
-    scarcity: `Los grupos son de hasta ${maxStudentsPerGroup} estudiantes y los cupos son limitados. Algunos horarios tienen más demanda que otros, porque los chicos ya tienen deporte, inglés u otras actividades. Cuanto antes te anotes, más chances tenés de conseguir lugar en el horario que te interesa.`,
+    // The heading names the form, not the preregistrations: families can still
+    // express interest over WhatsApp while the form is closed.
+    title: "Formulario de preinscripción suspendido temporalmente",
+    reason: "Estamos reorganizando los horarios de los grupos, por eso el formulario quedó momentáneamente cerrado. Pero podés anticiparnos tu interés por WhatsApp.",
+    scarcity: "Los cupos son limitados. Cuanto antes nos escribas, más chances tenés de conseguir lugar en el horario que te interesa.",
     whatsappLabel: "Avisanos por WhatsApp",
     whatsappMessage: `Hola, me interesa la preinscripción ${courseYear}. ¿Me avisan cuando se reabra el formulario?`,
   },
