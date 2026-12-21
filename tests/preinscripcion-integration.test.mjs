@@ -115,6 +115,24 @@ test("organization identity and homepage metadata remain unchanged", () => {
   });
 });
 
+test("suspended cycle replaces the fillable form with a public notice and keeps the infrastructure reason private", () => {
+  assert.equal(config.status, "suspendidas");
+  const { suspension } = config;
+  const page = render(registration.default);
+  for (const text of [suspension.title, suspension.reason, suspension.scarcity, suspension.contactLabel]) {
+    assert.ok(page.includes(text), `Missing suspension copy: ${text}`);
+  }
+  assert.doesNotMatch(page, /<form/);
+  assert.doesNotMatch(page, /action="\/api\/preinscripcion"/);
+  assert.doesNotMatch(page, /Pasos de la preinscripción/);
+  assert.doesNotMatch(page, /Completar la preinscripción/);
+  assert.doesNotMatch(page, /Supabase/i);
+  const homepage = ingreso();
+  assert.ok(homepage.includes(suspension.title));
+  assert.ok(homepage.includes(suspension.scarcity));
+  assert.doesNotMatch(homepage, /Supabase/i);
+});
+
 test("public form has its own canonical/title and return navigation without personal query parameters", () => {
   assert.equal(registration.metadata.title, config.program.title);
   assert.equal(registration.metadata.alternates.canonical, `${origin}${config.path}`);

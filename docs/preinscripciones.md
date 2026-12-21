@@ -82,3 +82,9 @@ Las etapas remotas se ejecutaron únicamente contra el proyecto de prueba autori
 2. Preparar otra migración versionada con **nuevas filas** de grupos para el nuevo ciclo, siguiendo la guía técnica. No reutilizar/modificar grupos históricos, mover solicitudes entre ciclos ni borrar registros anteriores. No ampliar a más de ocho sin un cambio de contrato y revisión independiente.
 3. Coordinar el cierre temporal de recepción y los reintentos pendientes: un cambio de ciclo/versiones altera el hash de idempotencia. Conservar las versiones/fechas de aceptación históricas; no reescribirlas con los textos nuevos.
 4. Actualizar y repetir pruebas de contrato, formulario, API, SQL, integración y SEO; comprobar que la lectura administrativa distingue ciclos. Volver a las puertas no productiva y productiva con autorizaciones separadas. No editar sólo el año del título ni aplicar la migración original de nuevo a ciegas.
+
+## Suspensión temporal del formulario
+
+`status: "suspendidas"` en `lib/preinscripcion/config.ts` deja la ruta `/preinscripcion` pública pero **sin campos**: la página y la portada muestran el aviso de `config.suspension` (título, motivo público, mensaje de cupos y enlace a Contacto) y la API responde 503 con `suspendedNotice` antes de leer el cuerpo. El motivo de infraestructura no se publica en la web.
+
+Para reabrir: volver `status` a `"abiertas"` y actualizar el mismo valor en `tests/preinscripcion-validation.test.mjs` y `tests/preinscripcion-api.test.mjs`, que fijan el estado operativo. Los tests de persistencia de la API fijan `"abiertas"` en su `setup()`, así que siguen cubriendo el ciclo abierto aunque el sitio esté suspendido.

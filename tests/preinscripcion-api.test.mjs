@@ -32,9 +32,13 @@ function load(filename) {
   return loadedModule.exports;
 }
 const route = load(path.join(root, "app/api/preinscripcion/route.ts"));
+// Same module instance the route imports, so the cycle state can be pinned per test.
+const { preinscripcionConfig: config } = load(path.join(root, "lib/preinscripcion/config.ts"));
+const configuredStatus = config.status;
 const oldFetch = globalThis.fetch;
 const savedEnv = Object.fromEntries(["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PREINSCRIPCION_RATE_SECRET"].map(k => [k, process.env[k]]));
 after(() => {
+  config.status = configuredStatus;
   globalThis.fetch = oldFetch;
   for (const [key, value] of Object.entries(savedEnv)) {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
@@ -60,6 +64,9 @@ function valid(overrides = {}) {
 }
 let calls;
 function setup(result = { outcome: "created", public_code: CODE }) {
+  // Persistence, validation and rejection paths belong to an open cycle; the
+  // configured operational state is asserted separately below.
+  config.status = "abiertas";
   process.env.SUPABASE_URL = "https://synthetic-project.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "synthetic-server-key-not-a-real-credential";
   delete process.env.PREINSCRIPCION_RATE_SECRET;
@@ -242,6 +249,12 @@ test("Next production loopback normalization preserves actual same-origin reques
     setup(); await response(local(origin, host), 403, { message: messages.origin });
   }
 });
+test("configured suspended cycle refuses every submission before storage", async () => {
+  setup();
+  config.status = configuredStatus;
+  await response(request(), 503, { message: config.suspendedNotice }, 0);
+});
+
 test("unsupported methods are noncacheable, nonindexable and cannot query data", async () => {
   setup();
   for (const method of ["GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
