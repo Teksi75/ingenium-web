@@ -67,12 +67,14 @@ export default function IngresoSection() {
             </p>
             <p className="section-secondary">{config.program.vacancyNotice}</p>
             {config.status === "abiertas" ? null : <SuspensionNotice />}
-            <Link
-              href={config.path}
-              className={buttonVariants({ variant: "secondary", fullWidth: true, wrap: true })}
-            >
-              {config.program.title}
-            </Link>
+            {config.status === "abiertas" ? (
+              <Link
+                href={config.path}
+                className={buttonVariants({ variant: "secondary", fullWidth: true, wrap: true })}
+              >
+                {config.program.title}
+              </Link>
+            ) : null}
           </Card>
 
           {section.ctas ? (
