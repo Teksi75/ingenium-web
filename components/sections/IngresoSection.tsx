@@ -74,7 +74,16 @@ export default function IngresoSection() {
               >
                 {config.program.title}
               </Link>
-            ) : null}
+            ) : (
+              // Visible but inert while suspended: families can see the button
+              // was here and will return; WhatsApp above carries today's action.
+              <span
+                aria-disabled="true"
+                className={buttonVariants({ variant: "secondary", fullWidth: true, wrap: true, className: "cursor-not-allowed opacity-50 select-none" })}
+              >
+                {config.program.title}
+              </span>
+            )}
           </Card>
 
           {section.ctas ? (
