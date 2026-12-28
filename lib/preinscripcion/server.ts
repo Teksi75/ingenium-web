@@ -55,6 +55,18 @@ function allowedOrigin(request: Request): boolean {
   const target = new URL(request.url);
   if (!origin) return false;
   if (origin === target.origin || origin === SITE_ORIGIN) return true;
+  // Vercel may normalize Request.url to an internal origin on preview
+  // deployments; there only the exact deployment origin (VERCEL_URL) with the
+  // exact matching Host is trusted — preview env only, never forwarded headers.
+  if (isPreviewEnvironment()) {
+    const deployment = process.env.VERCEL_URL;
+    try {
+      const expected = deployment && new URL(`https://${deployment}`);
+      if (expected && expected.host === deployment && !expected.username && !expected.password
+        && !expected.search && !expected.hash && expected.pathname === "/"
+        && origin === expected.origin && request.headers.get("host") === deployment) return true;
+    } catch { /* malformed VERCEL_URL: fall through to deny */ }
+  }
   // Next's local production server normalizes Request.url to localhost even
   // when the browser used 127.0.0.1. Permit only a verified loopback alias,
   // exact actual Host and matching HTTP port, never an arbitrary forwarded host.

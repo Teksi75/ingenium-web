@@ -37,7 +37,7 @@ const route = load(path.join(root, "app/api/preinscripcion/route.ts"));
 const { preinscripcionConfig: config } = load(path.join(root, "lib/preinscripcion/config.ts"));
 const configuredStatus = config.status;
 const oldFetch = globalThis.fetch;
-const PREVIEW_ENV_KEYS = ["VERCEL_ENV", "VERCEL_GIT_COMMIT_REF", "PREINSCRIPCION_PREVIEW_URL", "PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY", "PREINSCRIPCION_PREVIEW_TOKEN"];
+const PREVIEW_ENV_KEYS = ["VERCEL_ENV", "VERCEL_URL", "VERCEL_GIT_COMMIT_REF", "PREINSCRIPCION_PREVIEW_URL", "PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY", "PREINSCRIPCION_PREVIEW_TOKEN"];
 const savedEnv = Object.fromEntries(["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PREINSCRIPCION_RATE_SECRET", ...PREVIEW_ENV_KEYS].map(k => [k, process.env[k]]));
 after(() => {
   config.status = configuredStatus;
@@ -340,6 +340,18 @@ test("preview path still enforces origin and shared validation before any storag
   setupPreview();
   await response(request(valid({ website: "https://bot.example.test" })), 400,
     { message: messages.invalid, errors: { website: "No se pudo validar la solicitud." } }, 0);
+});
+test("vercel preview origin: exact VERCEL_URL + matching Host allowed over internal URL; foreign/mismatched/malformed denied", async () => {
+  setupPreview(); process.env.VERCEL_URL = "preview-deployment.vercel.app";
+  const previewReq = (headers) => new Request("https://internal.invalid/api/preinscripcion", { method: "POST", headers: { "content-type": "application/json", "idempotency-key": KEY, host: "preview-deployment.vercel.app", origin: "https://preview-deployment.vercel.app", ...headers }, body: JSON.stringify(valid()) });
+  await response(previewReq({}), 201, { publicCode: CODE }, 1);
+  for (const headers of [
+    { origin: "https://evil.vercel.app", host: "evil.vercel.app" },
+    { host: "evil.vercel.app", "x-forwarded-host": "preview-deployment.vercel.app" },
+    { origin: "https://preview-deployment.vercel.app.evil.test", host: "preview-deployment.vercel.app.evil.test" },
+  ]) { setupPreview(); process.env.VERCEL_URL = "preview-deployment.vercel.app"; await response(previewReq(headers), 403, { message: messages.origin }); }
+  setupPreview(); await response(previewReq({}), 403, { message: messages.origin });
+  setupPreview(); process.env.VERCEL_URL = "https://preview-deployment.vercel.app"; await response(previewReq({}), 403, { message: messages.origin });
 });
 test("token-keyed preview rate hash matches the real derivation shape (sha256 hex, contact-scoped)", async () => {
   assert.match(createHash("sha256").update(PREVIEW_TOKEN).digest("hex"), /^[a-f0-9]{64}$/);
