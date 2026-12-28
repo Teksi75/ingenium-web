@@ -71,7 +71,21 @@ export function Review({ data, errors, onChange, onEdit }: { data: Preinscripcio
   </div>;
 }
 
-export function Receipt({ publicCode }: { publicCode: string }) {
+export function Receipt({ publicCode, preview = false }: { publicCode: string; preview?: boolean }) {
+  // Preview receipts must never read as a real reservation: no success copy,
+  // no public-code promise — only a test code with an explicit no-validity note.
+  if (preview) {
+    return <section aria-labelledby="receipt-title" className="space-y-6">
+      <p className="text-sm font-semibold uppercase tracking-widest text-[var(--brand-sage)]">Prueba recibida</p>
+      <h2 id="receipt-title" tabIndex={-1} className="font-display text-2xl font-semibold text-[var(--ink-950)] focus-visible:outline-2 focus-visible:outline-offset-4">{config.preview.receiptTitle}</h2>
+      <p className="leading-relaxed">{config.preview.receiptNotice}</p>
+      <div className="rounded-xl border border-[var(--paper-border)] bg-[var(--paper-soft)] p-5">
+        <p className="text-sm font-semibold">{config.preview.codeLabel}</p>
+        <p className="mt-2 break-all font-mono text-base">{publicCode}</p>
+        <p className="mt-3 text-sm">Este código solo identifica el intento de prueba en esta pantalla. No confirma una preinscripción, no reserva un cupo y no tiene un enlace público.</p>
+      </div>
+    </section>;
+  }
   const [title, ...paragraphs] = config.successMessage.split("\n\n");
   return <section aria-labelledby="receipt-title" className="space-y-6">
     <p className="text-sm font-semibold uppercase tracking-widest text-[var(--brand-sage)]">Solicitud recibida</p>

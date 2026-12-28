@@ -3,6 +3,7 @@ import { test, after } from "node:test";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { createHash, createHmac } from "node:crypto";
 import { createRequire } from "node:module";
 import ts from "typescript";
 
@@ -36,7 +37,8 @@ const route = load(path.join(root, "app/api/preinscripcion/route.ts"));
 const { preinscripcionConfig: config } = load(path.join(root, "lib/preinscripcion/config.ts"));
 const configuredStatus = config.status;
 const oldFetch = globalThis.fetch;
-const savedEnv = Object.fromEntries(["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PREINSCRIPCION_RATE_SECRET"].map(k => [k, process.env[k]]));
+const PREVIEW_ENV_KEYS = ["VERCEL_ENV", "VERCEL_GIT_COMMIT_REF", "PREINSCRIPCION_PREVIEW_URL", "PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY", "PREINSCRIPCION_PREVIEW_TOKEN"];
+const savedEnv = Object.fromEntries(["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PREINSCRIPCION_RATE_SECRET", ...PREVIEW_ENV_KEYS].map(k => [k, process.env[k]]));
 after(() => {
   config.status = configuredStatus;
   globalThis.fetch = oldFetch;
@@ -70,6 +72,7 @@ function setup(result = { outcome: "created", public_code: CODE }) {
   process.env.SUPABASE_URL = "https://synthetic-project.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "synthetic-server-key-not-a-real-credential";
   delete process.env.PREINSCRIPCION_RATE_SECRET;
+  for (const key of PREVIEW_ENV_KEYS) delete process.env[key];
   calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url, ...options, payload: JSON.parse(options.body) });
@@ -253,6 +256,99 @@ test("configured suspended cycle refuses every submission before storage", async
   setup();
   config.status = configuredStatus;
   await response(request(), 503, { message: config.suspendedNotice }, 0);
+});
+
+const PREVIEW_TOKEN = "b".repeat(64);
+const PREVIEW_KEY = "sb_publishable_syntheticValue123";
+function setupPreview(result = { outcome: "created", public_code: CODE }, status = "suspendidas") {
+  setup(result);
+  config.status = status;
+  process.env.VERCEL_ENV = "preview";
+  process.env.VERCEL_GIT_COMMIT_REF = "feat/reactivar-preinscripciones";
+  process.env.PREINSCRIPCION_PREVIEW_URL = "https://preview-project.supabase.co";
+  process.env.PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY = PREVIEW_KEY;
+  process.env.PREINSCRIPCION_PREVIEW_TOKEN = PREVIEW_TOKEN;
+}
+test("valid preview gate submits only to the preview RPC with publishable apikey, token header, no Authorization and token-keyed rate hash", async () => {
+  setupPreview();
+  await response(request(), 201, { publicCode: CODE }, 1);
+  const call = calls[0];
+  assert.equal(call.url, "https://preview-project.supabase.co/rest/v1/rpc/submit_preinscripcion_preview");
+  assert.equal(call.method, "POST");
+  assert.equal(call.headers.apikey, PREVIEW_KEY);
+  assert.equal(call.headers.Authorization, undefined);
+  assert.equal(call.headers["x-prereg-preview-token"], PREVIEW_TOKEN);
+  assert.equal(call.payload.p_course_year, 2027);
+  assert.equal(call.payload.p_entry_year, 2028);
+  assert.equal(call.payload.p_program_version, "1");
+  assert.equal(call.payload.p_privacy_version, "3");
+  assert.equal(call.payload.p_data.email, "familia@example.test");
+  assert.equal(call.payload.p_rate_hash,
+    createHmac("sha256", PREVIEW_TOKEN).update("preinscripcion:contact:v1:familia@example.test").digest("hex"));
+  assert.notEqual(call.payload.p_rate_hash,
+    createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY).update("preinscripcion:contact:v1:familia@example.test").digest("hex"));
+  assert.match(call.payload.p_request_hash, /^[a-f0-9]{64}$/);
+  assert.equal(JSON.stringify(call).includes(process.env.SUPABASE_SERVICE_ROLE_KEY), false, "real service key never reaches preview storage");
+});
+test("preview RPC reuses the real outcome contract: replayed 200 and limited 429", async () => {
+  setupPreview({ outcome: "replayed", public_code: CODE });
+  await response(request(), 200, { publicCode: CODE }, 1);
+  setupPreview({ outcome: "limited" });
+  const limited = await response(request(), 429, { message: messages.limited }, 1);
+  assert.equal(limited.headers.get("retry-after"), "86400");
+});
+test("preview env with any invalid gate variable fails closed and never falls back to real storage", async () => {
+  for (const mutate of [
+    () => delete process.env.PREINSCRIPCION_PREVIEW_URL,
+    () => { process.env.PREINSCRIPCION_PREVIEW_URL = "http://preview-project.supabase.co"; },
+    () => delete process.env.PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY,
+    () => { process.env.PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiJ9.synthetic"; },
+    () => delete process.env.PREINSCRIPCION_PREVIEW_TOKEN,
+    () => { process.env.PREINSCRIPCION_PREVIEW_TOKEN = "B".repeat(64); },
+    () => { process.env.PREINSCRIPCION_PREVIEW_TOKEN = "abc123"; },
+    () => { process.env.VERCEL_GIT_COMMIT_REF = "main"; },
+    () => delete process.env.VERCEL_GIT_COMMIT_REF,
+  ]) {
+    // Even with an open cycle and valid REAL env, a preview deployment must not use it.
+    setupPreview(undefined, "abiertas"); mutate();
+    await response(request(), 503, { message: messages.unavailable }, 0);
+  }
+});
+test("a preview storage failure is a single preview attempt, never a fallback to real storage", async () => {
+  setupPreview();
+  globalThis.fetch = async (url, options) => { calls.push({ url, ...options, payload: JSON.parse(options.body) }); throw new Error("preview down"); };
+  await response(request(), 503, { message: messages.unavailable }, 1);
+  assert.equal(calls[0].url, "https://preview-project.supabase.co/rest/v1/rpc/submit_preinscripcion_preview");
+});
+test("production ignores preview variables: suspended refuses and open cycle uses only the real RPC", async () => {
+  setup(); config.status = "suspendidas";
+  process.env.VERCEL_ENV = "production";
+  process.env.VERCEL_GIT_COMMIT_REF = "feat/reactivar-preinscripciones";
+  process.env.PREINSCRIPCION_PREVIEW_URL = "https://preview-project.supabase.co";
+  process.env.PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY = PREVIEW_KEY;
+  process.env.PREINSCRIPCION_PREVIEW_TOKEN = PREVIEW_TOKEN;
+  await response(request(), 503, { message: config.suspendedNotice }, 0);
+  config.status = "abiertas";
+  await response(request(), 201, { publicCode: CODE }, 1);
+  assert.equal(calls[0].url, "https://synthetic-project.supabase.co/rest/v1/rpc/submit_preinscripcion");
+  assert.equal(calls[0].headers.Authorization, `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`);
+  assert.equal(calls[0].headers["x-prereg-preview-token"], undefined);
+});
+test("preview path still enforces origin and shared validation before any storage call", async () => {
+  setupPreview();
+  await response(request(valid(), { origin: "https://evil.example" }), 403, { message: messages.origin }, 0);
+  setupPreview();
+  await response(request(valid({ website: "https://bot.example.test" })), 400,
+    { message: messages.invalid, errors: { website: "No se pudo validar la solicitud." } }, 0);
+});
+test("token-keyed preview rate hash matches the real derivation shape (sha256 hex, contact-scoped)", async () => {
+  assert.match(createHash("sha256").update(PREVIEW_TOKEN).digest("hex"), /^[a-f0-9]{64}$/);
+  setupPreview();
+  await response(request(), 201, { publicCode: CODE }, 1);
+  const first = calls[0].payload.p_rate_hash;
+  setupPreview(); process.env.PREINSCRIPCION_PREVIEW_TOKEN = "c".repeat(64);
+  await response(request(), 201, { publicCode: CODE }, 1);
+  assert.notEqual(calls[0].payload.p_rate_hash, first);
 });
 
 test("unsupported methods are noncacheable, nonindexable and cannot query data", async () => {

@@ -3,7 +3,8 @@ import { createHash, createHmac } from "node:crypto";
 import { SITE_ORIGIN } from "../site";
 import { preinscripcionConfig } from "./config";
 import { validateSubmission } from "./validation";
-import { persistSubmission, storageConfig, UUID_PATTERN } from "./storage";
+import { isPreviewEnvironment, previewStorageConfig } from "./preview";
+import { persistPreviewSubmission, persistSubmission, storageConfig, UUID_PATTERN } from "./storage";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const unavailable = "No pudimos guardar la solicitud. Conservá tus datos e intentá nuevamente más tarde.";
@@ -78,9 +79,17 @@ export async function submitPreinscripcion(request: Request): Promise<Response> 
   }
   const key = request.headers.get("idempotency-key");
   if (!key || !UUID_PATTERN.test(key)) return error("La solicitud necesita una clave de reintento válida.", 400);
-  const config = storageConfig();
-  if (!config) return error(unavailable, 503);
-  if (preinscripcionConfig.status !== "abiertas") {
+  // Preview is fail-closed and exclusive: in a preview environment only a fully
+  // valid preview gate may submit (to the preview RPC, ignoring the cycle state
+  // and every real variable); any other preview refuses before storage and
+  // never falls back to the real project. Outside preview, production and local
+  // behavior is unchanged.
+  const inPreview = isPreviewEnvironment();
+  const preview = inPreview ? previewStorageConfig() : null;
+  if (inPreview && !preview) return error(unavailable, 503);
+  const config = inPreview ? null : storageConfig();
+  if (!inPreview && !config) return error(unavailable, 503);
+  if (!inPreview && preinscripcionConfig.status !== "abiertas") {
     return error(preinscripcionConfig.status === "cerradas" ? preinscripcionConfig.closedNotice : preinscripcionConfig.suspendedNotice, 503);
   }
   let input: unknown;
@@ -97,16 +106,21 @@ export async function submitPreinscripcion(request: Request): Promise<Response> 
   // so canonicalize it without changing the shared validation/config contract.
   const data = { ...validated.data, groups: [...validated.data.groups].sort() };
   const { courseYear, entryYear, terms, privacy } = preinscripcionConfig;
+  const record = {
+    p_key: key.toLowerCase(),
+    p_request_hash: hash({ courseYear, entryYear, programVersion: terms.version, privacyVersion: privacy.version, data }),
+    p_student_hash: hash([courseYear, data.studentName.toLowerCase(), data.birthDate, data.email]),
+    // The preview token keys the preview rate hash; the real secret never
+    // crosses into preview storage (and vice versa).
+    p_rate_hash: createHmac("sha256", preview ? preview.token : config!.rateSecret).update(`preinscripcion:contact:v1:${data.email}`).digest("hex"),
+    p_course_year: courseYear, p_entry_year: entryYear,
+    p_program_version: terms.version, p_privacy_version: privacy.version,
+    p_data: data,
+  };
   try {
-    const result = await persistSubmission(config, {
-      p_key: key.toLowerCase(),
-      p_request_hash: hash({ courseYear, entryYear, programVersion: terms.version, privacyVersion: privacy.version, data }),
-      p_student_hash: hash([courseYear, data.studentName.toLowerCase(), data.birthDate, data.email]),
-      p_rate_hash: createHmac("sha256", config.rateSecret).update(`preinscripcion:contact:v1:${data.email}`).digest("hex"),
-      p_course_year: courseYear, p_entry_year: entryYear,
-      p_program_version: terms.version, p_privacy_version: privacy.version,
-      p_data: data,
-    });
+    const result = preview
+      ? await persistPreviewSubmission(preview, record)
+      : await persistSubmission(config!, record);
     if (result.outcome === "created" || result.outcome === "replayed") {
       return json({ publicCode: result.public_code }, result.outcome === "created" ? 201 : 200);
     }

@@ -5,8 +5,10 @@ import Section from "@/components/ui/Section";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import PreinscripcionForm from "@/components/preinscripcion/PreinscripcionForm";
+import PreviewNotice from "@/components/preinscripcion/PreviewNotice";
 import SuspensionNotice from "@/components/preinscripcion/SuspensionNotice";
 import { preinscripcionConfig as config } from "@/lib/preinscripcion/config";
+import { isPreviewEnvironment, previewStorageConfig } from "@/lib/preinscripcion/preview";
 import { SITE_ORIGIN } from "@/lib/site";
 
 const title = config.program.title;
@@ -32,7 +34,13 @@ function monthLabel(month: string) {
 export default function PreinscripcionPage() {
   // While the cycle is not open the route stays public, but no field is rendered:
   // families read the notice instead of filling four steps that cannot be sent.
+  // The one exception is the private preview deployment: it renders the form
+  // with the test notice only when the server preview gate fully passes, and
+  // in any other preview environment it stays fail-closed with no form rather
+  // than ever pointing at the real storage. Production is unchanged.
+  const preview = previewStorageConfig();
   const isOpen = config.status === "abiertas";
+  const showForm = preview ? true : isPreviewEnvironment() ? false : isOpen;
   return <div className="site-stage min-h-screen text-[var(--ink-800)]">
     <header className="relative z-10 mx-auto flex max-w-[74rem] flex-wrap items-center justify-between gap-4 border-b border-[var(--paper-border)] px-5 py-5 sm:px-7 lg:px-10">
       <Link href="/" className="inline-flex min-h-11 items-center text-lg font-semibold tracking-[0.16em] text-[var(--ink-950)] focus-visible:outline-2 focus-visible:outline-offset-4" aria-label="Ingenium — Ir a la portada">INGENIUM</Link>
@@ -47,7 +55,7 @@ export default function PreinscripcionPage() {
             <h1 className="font-display text-3xl font-semibold leading-tight text-[var(--ink-950)] sm:text-4xl lg:text-5xl">{title}</h1>
             <p className="max-w-2xl text-lg leading-relaxed text-[var(--ink-700)]">{config.program.tagline}</p>
             <p className="max-w-2xl text-sm leading-relaxed">{config.program.vacancyNotice}</p>
-            {isOpen ? <a href="#formulario" className="inline-flex min-h-11 items-center font-semibold text-[var(--brand-copper-deep)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Completar la preinscripción ↓</a> : null}
+            {showForm ? <a href="#formulario" className="inline-flex min-h-11 items-center font-semibold text-[var(--brand-copper-deep)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">{preview ? "Probar el formulario (datos ficticios) ↓" : "Completar la preinscripción ↓"}</a> : null}
           </div>
         </Section>
       </PaperBackground>
@@ -64,11 +72,12 @@ export default function PreinscripcionPage() {
                 {config.program.features.map((feature) => <li key={feature} className="flex gap-3"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand-sage)]" /><span>{feature}</span></li>)}
               </ul>
             </aside>
-            <section id="formulario" aria-label={isOpen ? "Formulario de preinscripción" : "Aviso de preinscripciones suspendidas"} className="min-w-0 scroll-mt-6">
+            <section id="formulario" aria-label={showForm ? (preview ? "Formulario de preinscripción de prueba" : "Formulario de preinscripción") : "Aviso de preinscripciones suspendidas"} className="min-w-0 scroll-mt-6">
               <Card className="p-5 sm:p-8 md:hover:translate-y-0">
-                {isOpen ? <PreinscripcionForm /> : <SuspensionNotice heading />}
+                {preview ? <PreviewNotice /> : null}
+                {showForm ? <PreinscripcionForm preview={Boolean(preview)} /> : <SuspensionNotice heading />}
               </Card>
-              {isOpen ? <noscript><p className="mt-4 rounded-xl border border-[var(--paper-border)] p-4">Este formulario necesita JavaScript para avanzar y enviar de forma segura. También podés comunicarte con <a href={config.privacy.contactHref} className="underline">Ingenium</a>.</p></noscript> : null}
+              {showForm ? <noscript><p className="mt-4 rounded-xl border border-[var(--paper-border)] p-4">Este formulario necesita JavaScript para avanzar y enviar de forma segura. También podés comunicarte con <a href={config.privacy.contactHref} className="underline">Ingenium</a>.</p></noscript> : null}
             </section>
           </div>
         </Section>

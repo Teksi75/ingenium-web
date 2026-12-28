@@ -82,6 +82,17 @@ export const preinscripcionConfig = {
     whatsappLabel: "Avisanos por WhatsApp",
     whatsappMessage: `Hola, me interesa la preinscripción ${courseYear}. ¿Me avisan cuando se reabra el formulario?`,
   },
+  // Public copy for the private preview deployment only. This is family-facing
+  // text, never configuration: the server gate lives in lib/preinscripcion/preview.ts
+  // and no preview variable is ever exposed to client code.
+  preview: {
+    title: "Vista previa de prueba",
+    notice: "Estás en una vista previa privada para probar el formulario. Usá solo datos ficticios o sintéticos: no ingreses datos personales reales. Lo que envíes en esta prueba no crea una preinscripción real, no reserva un cupo ni aparece en el listado habitual. El envío sirve únicamente para verificar el funcionamiento, sin reserva real.",
+    submitLabel: "Enviar prueba (sin reserva real)",
+    receiptTitle: "Esto fue una prueba, no una preinscripción real",
+    receiptNotice: "La solicitud de prueba se guardó en un espacio separado solo para verificar el funcionamiento. No ocupa un cupo, no inicia una reserva y este comprobante no tiene validez real.",
+    codeLabel: "Código de prueba",
+  },
   closedNotice: "Las preinscripciones están cerradas.",
   suspendedNotice: "Las preinscripciones están suspendidas temporalmente.",
   successMessage: "¡Recibimos tu preinscripción!\n\nGracias por confiar en Ingenium.\n\nNos comunicaremos con vos para informarte sobre la disponibilidad de horarios y los pasos necesarios para formalizar la inscripción.",

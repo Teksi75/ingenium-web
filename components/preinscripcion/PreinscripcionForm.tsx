@@ -11,16 +11,19 @@ import { Receipt, Review } from "./Review";
 
 const steps = ["Estudiante", "Responsable", "Horarios y acompañamiento", "Revisión y consentimiento"];
 
-export function FormActions({ step, pending, notice, onBack }: { step: FormStep; pending: boolean; notice: string | null; onBack: () => void }) {
+export function FormActions({ step, pending, notice, onBack, preview = false }: { step: FormStep; pending: boolean; notice: string | null; onBack: () => void; preview?: boolean }) {
   return <div className="mt-8 flex flex-col gap-3 border-t border-[var(--paper-border)] pt-6 sm:flex-row sm:justify-between">
     {step > 1 ? <Button type="button" variant="secondary" className="min-h-11" wrap disabled={pending} onClick={onBack}>Anterior</Button> : <span />}
     <Button type="submit" className="min-h-11" wrap disabled={pending || (step === 4 && Boolean(notice))}>
-      {pending ? "Enviando…" : step === 4 ? "Enviar preinscripción" : "Continuar"}
+      {pending ? "Enviando…" : step === 4 ? (preview ? config.preview.submitLabel : "Enviar preinscripción") : "Continuar"}
     </Button>
   </div>;
 }
 
-export default function PreinscripcionForm() {
+// The server page passes only `preview: boolean` (never any preview variable);
+// in preview the suspended-cycle notice must not block the test form, whose
+// submissions go to preview storage and create no real preregistration.
+export default function PreinscripcionForm({ preview = false }: { preview?: boolean }) {
   const [draft, setDraft] = useState(createDraft);
   const [step, setStep] = useState<FormStep>(1);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -29,7 +32,7 @@ export default function PreinscripcionForm() {
   const [publicCode, setPublicCode] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string } | null>(null);
   const lock = useRef(createSubmissionLock());
-  const notice = availabilityNotice();
+  const notice = preview ? null : availabilityNotice();
 
   useEffect(() => {
     if (focusRequest) document.getElementById(focusRequest.id)?.focus();
@@ -89,7 +92,7 @@ export default function PreinscripcionForm() {
       const result = await sendAttempt(attempt);
       if (result.ok) {
         setPublicCode(result.publicCode);
-        setMessage("Solicitud recibida. Consultá tu número público de solicitud.");
+        setMessage(preview ? "Prueba recibida. Consultá tu código de prueba; no es una reserva real." : "Solicitud recibida. Consultá tu número público de solicitud.");
         setFocusRequest({ id: "receipt-title" });
       } else {
         setMessage(`${result.message} Tus datos se conservan mientras permanezcas en esta página.`);
@@ -118,7 +121,7 @@ export default function PreinscripcionForm() {
     <div id="form-status" role="status" aria-live="polite" aria-atomic="true" tabIndex={-1} className="mb-5 whitespace-pre-wrap text-sm font-medium text-[var(--ink-800)] focus-visible:outline-2 focus-visible:outline-offset-4">
       {message}{errors._form ? ` ${errors._form}` : ""}{errors.website ? ` ${errors.website}` : ""}
     </div>
-    {publicCode ? <Receipt publicCode={publicCode} /> : <form method="post" action="/api/preinscripcion" noValidate onSubmit={submit} aria-busy={pending} aria-labelledby="step-heading">
+    {publicCode ? <Receipt publicCode={publicCode} preview={preview} /> : <form method="post" action="/api/preinscripcion" noValidate onSubmit={submit} aria-busy={pending} aria-labelledby="step-heading">
       <h2 id="step-heading" tabIndex={-1} className="mb-6 font-display text-2xl font-semibold text-[var(--ink-950)] focus-visible:outline-2 focus-visible:outline-offset-4">{step}. {steps[step - 1]}</h2>
       <fieldset disabled={pending} className="min-w-0">
         <legend className="sr-only">{steps[step - 1]}</legend>
@@ -136,7 +139,7 @@ export default function PreinscripcionForm() {
             setMessage("");
           }} />}
       </fieldset>
-      <FormActions step={step} pending={pending} notice={notice} onBack={() => goTo((step - 1) as FormStep)} />
+      <FormActions step={step} pending={pending} notice={notice} preview={preview} onBack={() => goTo((step - 1) as FormStep)} />
     </form>}
   </div>;
 }

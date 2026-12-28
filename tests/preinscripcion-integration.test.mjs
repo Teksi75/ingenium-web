@@ -22,6 +22,7 @@ function load(relative) {
   const loadedModule = { exports: {} };
   cache.set(relative, loadedModule);
   const localRequire = (specifier) => {
+    if (specifier === "server-only") return {};
     if (specifier.endsWith(".css")) return {};
     if (!specifier.startsWith(".") && !specifier.startsWith("@/")) return require(specifier);
     const base = specifier.startsWith("@/") ? specifier.slice(2) : path.relative(root, path.resolve(path.dirname(filename), specifier));
@@ -153,6 +154,73 @@ test("suspended cycle replaces the fillable form with a public notice and keeps 
     assert.ok(html.includes(whatsapp), `Missing prefilled WhatsApp link on ${surface}`);
     assert.ok(html.includes("target=\"_blank\" rel=\"noopener noreferrer\""), `Missing safe external link on ${surface}`);
   }
+});
+
+const PREVIEW_ENV_KEYS = ["VERCEL_ENV", "VERCEL_GIT_COMMIT_REF", "PREINSCRIPCION_PREVIEW_URL", "PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY", "PREINSCRIPCION_PREVIEW_TOKEN"];
+function withPreviewEnv(overrides, run) {
+  const saved = Object.fromEntries(PREVIEW_ENV_KEYS.map((key) => [key, process.env[key]]));
+  const env = {
+    VERCEL_ENV: "preview",
+    VERCEL_GIT_COMMIT_REF: "feat/reactivar-preinscripciones",
+    PREINSCRIPCION_PREVIEW_URL: "https://preview-project.supabase.co",
+    PREINSCRIPCION_PREVIEW_PUBLISHABLE_KEY: "sb_publishable_syntheticValue123",
+    PREINSCRIPCION_PREVIEW_TOKEN: "b".repeat(64),
+    ...overrides,
+  };
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+  try { return run(); } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+}
+
+test("valid preview gate renders the fillable form with a clear synthetic-data test notice while suspended", () => {
+  withPreviewEnv({}, () => {
+    const page = render(registration.default);
+    assert.match(page, /<form/);
+    assert.ok(page.includes('action="/api/preinscripcion"'));
+    assert.ok(page.includes("Vista previa de prueba"), "missing preview test notice title");
+    assert.ok(page.includes("datos ficticios"), "missing synthetic-data instruction");
+    assert.match(page, /no reserva|sin reserva/i, "notice must say no real reservation");
+    assert.ok(page.includes("no crea una preinscripción real"), "notice must deny a real preregistration");
+    assert.doesNotMatch(page, new RegExp(config.suspension.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.doesNotMatch(page, /Supabase/i);
+    assert.doesNotMatch(page, /sb_publishable_|PREINSCRIPCION_PREVIEW/);
+  });
+});
+
+test("preview environment with an invalid gate keeps the suspension notice and renders no form", () => {
+  withPreviewEnv({ PREINSCRIPCION_PREVIEW_TOKEN: "B".repeat(64) }, () => {
+    const page = render(registration.default);
+    assert.doesNotMatch(page, /<form/);
+    assert.ok(page.includes(config.suspension.title));
+    assert.doesNotMatch(page, /Vista previa de prueba/);
+  });
+  withPreviewEnv({ VERCEL_GIT_COMMIT_REF: "main" }, () => {
+    const page = render(registration.default);
+    assert.doesNotMatch(page, /<form/);
+    assert.ok(page.includes(config.suspension.title));
+  });
+});
+
+test("production ignores preview variables on the page and keeps the suspension notice", () => {
+  withPreviewEnv({ VERCEL_ENV: "production" }, () => {
+    const page = render(registration.default);
+    assert.doesNotMatch(page, /<form/);
+    assert.ok(page.includes(config.suspension.title));
+  });
+});
+
+test("homepage stays suspended even in a valid preview deployment", () => {
+  withPreviewEnv({}, () => {
+    const html = ingreso();
+    assert.doesNotMatch(html, new RegExp(`href="${config.path}"`));
+    assert.ok(html.includes(config.suspension.title));
+    assert.doesNotMatch(html, /Vista previa de prueba/);
+  });
 });
 
 test("public form has its own canonical/title and return navigation without personal query parameters", () => {
