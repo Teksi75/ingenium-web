@@ -10,7 +10,7 @@ S3. «con etiquetarlos de alguna forma como datos de prueba es suficiente, luego
 ## Tasks
 T1. S2-S3 | Persistencia de prueba aislada y verificación local | worker | 407b741 verificado localmente
 T2. S1-S3 | Formulario y API de vista previa privada | worker | b83c052 + 468744b, revisión aprobada; 197/197 (18,9 s), lint, tipos, build y suspensión por defecto verificados
-T3. S1-S3 | Verificar aislamiento, configurar y probar la vista previa protegida | parent | migración confirmada; faltan configuración y prueba remota
+T3. S1-S3 | Verificar aislamiento, configurar y probar la vista previa protegida | parent | migración y configuración confirmadas; falta verificar el envío tras la rotación
 
 ## Log
 L1. El formulario está conectado a Supabase ten en cuenta esto y habilita el formulario en vista previa
@@ -25,4 +25,6 @@ L9. Aplicación: revisión high_risk review-eaace7af53e19059 aprobada tras R4-00
 L10. Confirmo Run query en Supabase puedes continuar
 L11. Supabase: Success. No rows returned. Ramas publicadas: SQL 407b741 y app 468744b; integradas localmente por avance directo en feat/reactivar-preinscripciones. Primer despliegue 41684ee: acceso anónimo a página y API redirigido a SSO (302). No es la vista final.
 L12. Listo los pasos de Vercel (creo que debo hacer click en Redeploy) todavía no hago el paso 3 en Supabase
-L13. Vercel confirmó las tres variables para Preview. El hash del token se configura aparte en Supabase. No repetir la migración ni generar un segundo token.
+L13. Vercel confirmó las tres variables para Preview. El hash del token se configura aparte en Supabase. No repetir la migración.
+L14. 004e492 desplegado en Preview: página y API exigen Vercel SSO; producción sigue suspendida. El envío sintético devolvió 503; Supabase registró 42501 en la línea 26 del RPC. El hash ya estaba configurado: el par no coincidía.
+L15. Operador renovó solo el token de Preview y su hash. Vercel confirmó la actualización en la rama y Supabase devolvió singleton=true. El listado no mostró una versión nueva tras pulsar Redeploy. Crear la nueva Preview desde la rama para verificar el envío, sin tocar main.
