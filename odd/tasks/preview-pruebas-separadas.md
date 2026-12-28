@@ -1,0 +1,21 @@
+# Preinscripciones: vista previa privada con pruebas separadas
+Rama `feat/reactivar-preinscripciones` desde `92d089f`. Sin merge ni apertura pública.
+Estimación inicial: 380 líneas; primer diff: 1524. Cortes SQL y aplicación, feature-branch-chain.
+
+## Specs
+S1. «El formulario está conectado a Supabase ten en cuenta esto y habilita el formulario en vista previa»; «necesito acceder sin todavía habilitarla para el público».
+S2. «Sí, con pruebas separadas (recomendado)»: «Usar la misma base, pero separar las pruebas para que no consuman cupos, bloqueen inscripciones reales ni se mezclen con el listado habitual.»
+S3. «con etiquetarlos de alguna forma como datos de prueba es suficiente, luego si considerar cerrar cuando vuelva a ser público».
+
+## Tasks
+T1. S2-S3 | Persistencia de prueba aislada y verificación local | worker | pendiente
+T2. S1-S3 | Formulario y API de vista previa privada | worker | pendiente
+T3. S1-S3 | Verificar aislamiento, configurar y probar la vista previa protegida | parent | pendiente
+
+## Log
+L1. El formulario está conectado a Supabase ten en cuenta esto y habilita el formulario en vista previa
+L2. No hay necesidad de inmutabilidad de los datos (en esta estapa pre inicio de ciclo) por lo que no me parece la política de "Evitar envíos ficticios para no contaminar los registros reales" con etiquetarlos de alguna forma como datos de prueba es suficiente, luego si considerar cerrar cuando vuelva a ser público
+L3. Sí, con pruebas separadas (recomendado)
+L4. ok guarda en memoria de Engram y determina como volver a activar el formulario en producción cuando se decida abrilo nuevamente.
+L5. Por partes sobre la rama de trabajo (recomendado)
+L6. Verificación inicial: 196/196 (27 s), lint, tipos, build y build de Preview con valores ficticios sin secretos en HTML/JS. PostgreSQL local 17.11 pasó. Pendiente ajustar permisos e inmutabilidad de pruebas y verificar de nuevo.
