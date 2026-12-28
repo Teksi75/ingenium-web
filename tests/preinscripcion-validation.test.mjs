@@ -71,7 +71,7 @@ test("public program, terms and versioned privacy copy state the limits of prere
   assert.equal(terms.version, "1");
   assert.match(terms.fees, /mensuales.*comienzo de cada mes/);
   assert.match(terms.agreement, /posteriormente.*detalles del curso.*condiciones económicas/);
-  assert.equal(privacy.version, "3");
+  assert.equal(privacy.version, "4");
   assert.match(privacy.notice, /Instituto Ingenium.*preinscripción.*contactarte.*horarios/);
   assert.match(privacy.notice, /proveedor de alojamiento de datos.*por cuenta de Ingenium/);
   assert.doesNotMatch(privacy.notice, /Supabase/i);
@@ -87,6 +87,10 @@ test("public program, terms and versioned privacy copy state the limits of prere
   assert.match(privacy.retentionNotice, /se eliminan 30 días después de la cancelación/);
   assert.match(privacy.retentionNotice, /Podés pedir la supresión antes de ese plazo/);
   assert.match(privacy.sensitiveDataNotice, /diagnósticos médicos.*certificados.*información sensible/);
+  assert.match(privacy.transferNotice, /inscripción se confirma.*plataforma educativa/);
+  assert.match(privacy.transferNotice, /nombre del estudiante, ciclo\/curso-programa, grupo confirmado y código de origen/);
+  assert.match(privacy.transferNotice, /solo para darle acceso a contenidos y práctica/);
+  assert.match(privacy.transferNotice, /No se pasan correo, teléfono, responsable, fecha de nacimiento, datos de pago ni textos libres/);
 });
 
 test("valid payload is normalized, preserves multiple groups and never mutates input or config", () => {

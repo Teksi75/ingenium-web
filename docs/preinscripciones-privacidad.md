@@ -6,7 +6,7 @@ credenciales: eso vive en [la guía de Supabase](preinscripciones-supabase.md).
 Seguimiento de la unidad: `odd/tasks/preinscripciones-produccion.md`.
 
 Vigente desde el 2026-11-23 para el ciclo 2027. Se publica con el aviso de
-privacidad **versión 3** (`lib/preinscripcion/config.ts`).
+privacidad **versión 4** (`lib/preinscripcion/config.ts`).
 
 ## Reglas declaradas
 
@@ -130,9 +130,14 @@ será más débil que con un correo dedicado.
 El formulario guarda `privacy_version` por registro, y la versión y la fecha de
 aceptación las pone el servidor: el navegador no puede declararlas.
 
-- **Aviso vigente: versión 3.** Agrega los plazos de supresión, el canal de
-  derechos y la prohibición de cesión comercial para las inscripciones
-  completadas.
+- **Aviso vigente: versión 4.** Sobre la v3 (plazos de supresión, canal de
+  derechos y prohibición de cesión comercial), agrega el traspaso acotado a la
+  plataforma educativa propia solo para las inscripciones confirmadas: nombre
+  del estudiante, ciclo/curso-programa, grupo confirmado y código de origen,
+  únicamente para contenidos y práctica. No se pasan correo, teléfono,
+  responsable, fecha de nacimiento, datos de pago ni textos libres. La
+  retención en la plataforma educativa se definirá con el acuerdo de destino;
+  el texto v4 no promete plazos de supresión en ese destino.
 - **Registros existentes: versión 2.** Los que se recibieron hasta el 2026-11-23
   aceptaron el texto 2, que ya decía que no se publicarían ni se usarían para
   promociones, y no prometía conservarlos indefinidamente. La versión 3 sólo
@@ -140,7 +145,12 @@ aceptación las pone el servidor: el navegador no puede declararlas.
   re-consultar** a esas familias. Si el instituto quisiera re-consentirlas, hay
   que contactarlas una por una.
 - **Panel.** El detalle de cada registro muestra la versión aceptada, así que la
-  diferencia entre 2 y 3 queda auditable.
+  diferencia entre 2, 3 y 4 queda auditable.
+- **Registros v3 y anteriores: no cubiertos por la v4.** El traspaso a la
+  plataforma es una finalidad nueva respecto de la v3: el precedente de no
+  re-consultar (válido de v2 a v3 porque solo agregaba compromisos) no se
+  extiende. Esos registros requieren re-consentimiento expreso o exclusión del
+  traspaso; decisión pendiente de seguimiento (Engram #1643).
 
 ## Lo que falta para que sea ejecutable
 
@@ -152,8 +162,10 @@ aceptación las pone el servidor: el navegador no puede declararlas.
    `202611170001` y `202611170002`. El instituto decidió no escribirla por ahora;
    mientras tanto la supresión se ejecuta a mano y la constancia queda en el
    registro privado del responsable.
-2. **Publicación del aviso v3.** El texto ya está en el código; hasta que no se
-   despliegue, las familias siguen aceptando la versión 2.
+2. **Publicación del aviso v4.** El texto ya está en el código (rama
+   `feat/aviso-privacidad-v4`); hasta que no se despliegue, las familias siguen
+   aceptando la versión 3. El formulario está suspendido por reorganización de
+   horarios, así que la publicación se resuelve al reabrirlo.
 3. **Anti-pausa del proyecto Free.** El proyecto se pausa por inactividad; si se
    pausa, ni el formulario ni la supresión funcionan. Es la tarea T9 de la unidad
    de producción.
